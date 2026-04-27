@@ -1,0 +1,9 @@
+  1. Abre una terminal en la carpeta del proyecto
+  2. Instala dependencias:
+       pip install flask flask-cors
+  3. Inicia el servidor:
+       python analizador.py
+     Verás:  * Running on http://localhost:5000
+  4. Abre index.html en tu navegador
+     (doble clic o arrastra al navegador)
+  5. Escribe una expresión y presiona "Analizar"

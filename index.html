@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Diccionario Léxico – Equipo 4</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a0030 0%, #2d0045 60%, #0d001a 100%);
+            min-height: 100vh;
+        }
+
+        .output-box {
+            background: #e8eaed;
+            border: 1px solid #c8cdd3;
+            min-height: 280px;
+            overflow-y: auto;
+            max-height: 320px;
+        }
+
+        .token-badge {
+            font-size: .72rem;
+            padding: 2px 8px;
+            border-radius: 50px;
+            font-weight: 600;
+        }
+
+        .badge-reservada {
+            background: #d8b4fe;
+            color: #3b0060;
+        }
+
+        .badge-identificador {
+            background: #bfdbfe;
+            color: #1e3a5f;
+        }
+
+        .badge-entero {
+            background: #bbf7d0;
+            color: #14532d;
+        }
+
+        .badge-flotante {
+            background: #99f6e4;
+            color: #134e4a;
+        }
+
+        .badge-cadena {
+            background: #fbcfe8;
+            color: #831843;
+        }
+
+        .badge-operador {
+            background: #fde68a;
+            color: #78350f;
+        }
+
+        .badge-delimitador {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .badge-error {
+            background: #fca5a5;
+            color: #7f1d1d;
+        }
+
+        .consola {
+            background: #3a3a3a;
+            border-radius: .5rem;
+            font-family: monospace;
+            font-size: .95rem;
+            min-height: 52px;
+        }
+
+        .consola.valido {
+            border-left: 4px solid #00ff66;
+        }
+
+        .consola.invalido {
+            border-left: 4px solid #ff4444;
+        }
+
+        .error-row {
+            background: #fff1f2;
+            border-left: 4px solid #ef4444;
+            border-radius: .25rem;
+            font-size: .82rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar navbar-light" style="background:#dde8fa; border-bottom:1px solid #c0cfe8;">
+        <div class="container-fluid px-3">
+            <span class="navbar-brand fw-bold fs-4 mb-0">Diccionario Léxico &nbsp;&#8211;&nbsp; Equipo 4</span>
+            <span class="text-dark small">Diccionario</span>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-5 mt-3">
+        <div class="bg-white rounded-4 p-4 p-md-5 mx-auto" style="max-width:1600px;">
+
+            <div class="rounded-3 p-3 mb-4" style="background:#e2e6ea; border-left:5px solid #3b0060;">
+                <p class="fw-bold fs-5 mb-1">Guía del Usuario:</p>
+                <p class="mb-0 text-secondary small">
+                    Ingrese una expresión usando palabras en <strong>español</strong>
+                    (ej: <code>entero x = 10 + (y * 3.5)</code>).
+                    Palabras reservadas:
+                    <code>si, sino, mientras, para, entero, flotante, booleano, cadena, verdadero, falso, nulo</code>.
+                </p>
+            </div>
+
+            <div class="input-group mb-4">
+                <input type="text" id="inputExpr" class="form-control form-control-lg rounded-pill px-4"
+                    placeholder="Escriba aquí la expresión..." style="background:#e8eaed; border:1.5px solid #c0c4c8;"
+                    onkeydown="if(event.key==='Enter') enviar()" />
+                <button class="btn ms-2 rounded-pill px-4" style="background:#3b0060;color:#fff;" onclick="enviar()">
+                    Analizar
+                </button>
+            </div>
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-12 col-md-6">
+                    <div class="rounded-3 p-3 output-box">
+                        <p class="fw-bold mb-2" style="color:#3b0060;">Salida de Diccionario</p>
+                        <div id="salidaDiccionario" class="font-monospace small text-secondary">
+                            <em>Esperando término...</em>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6">
+                    <div class="rounded-3 p-3 output-box">
+                        <p class="fw-bold mb-2" style="color:#3b0060;">Salida de Tokenizador</p>
+                        <div id="salidaTokenizador" class="font-monospace small text-secondary">
+                            <em>Token &nbsp;──────── Lexema</em>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="bloqueErrores" class="mb-3" style="display:none;">
+                <p class="fw-bold mb-2 text-danger">Errores léxicos encontrados:</p>
+                <div id="listaErrores"></div>
+            </div>
+
+            <div id="consolaResultado" class="consola p-3 valido">
+                <span id="consolaTexto" style="color:#00ff66;">
+                    &gt; Análisis concluido satisfactoriamente. Cadena válida.
+                </span>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API = "http://localhost:5000/analizar";
+
+        const CLASES_BADGE = {
+            "Palabra reservada": "badge-reservada",
+            "Identificador": "badge-identificador",
+            "Entero": "badge-entero",
+            "Flotante": "badge-flotante",
+            "Cadena": "badge-cadena",
+            "Operador": "badge-operador",
+            "Delimitador": "badge-delimitador",
+        };
+
+        async function enviar() {
+            const expr = document.getElementById("inputExpr").value.trim();
+            if (!expr) return;
+
+            let res;
+            try {
+                const resp = await fetch(API, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ expresion: expr })
+                });
+                res = await resp.json();
+            } catch (e) {
+                document.getElementById("consolaTexto").textContent =
+                    "> Error: no se pudo conectar con el servidor Python (¿está corriendo analizador.py?)";
+                document.getElementById("consolaResultado").className = "consola p-3 invalido";
+                document.getElementById("consolaTexto").style.color = "#ff4444";
+                return;
+            }
+
+            const divDic = document.getElementById("salidaDiccionario");
+            if (res.tokens.length === 0) {
+                divDic.innerHTML = "<em>Sin tokens</em>";
+            } else {
+                divDic.innerHTML = res.tokens.map(t => `
+          <div class="mb-1">
+            <span class="fw-bold" style="color:#3b0060;">${esc(t.lexema)}</span>
+            <span class="text-muted">→ ${esc(t.descripcion)}</span>
+          </div>`).join("");
+            }
+
+            const divTok = document.getElementById("salidaTokenizador");
+            if (res.tokens.length === 0) {
+                divTok.innerHTML = "<em>Sin tokens</em>";
+            } else {
+                divTok.innerHTML = res.tokens.map(t => {
+                    const cls = CLASES_BADGE[t.token] || "badge-delimitador";
+                    return `
+            <div class="mb-1 d-flex align-items-center gap-2">
+              <span class="token-badge ${cls}">${esc(t.token)}</span>
+              <span class="text-dark fw-500">${esc(t.lexema)}</span>
+            </div>`;
+                }).join("");
+            }
+
+            const bloqueErr = document.getElementById("bloqueErrores");
+            const listaErr = document.getElementById("listaErrores");
+            if (res.errores.length > 0) {
+                bloqueErr.style.display = "block";
+                listaErr.innerHTML = res.errores.map((e, idx) => `
+          <div class="error-row p-2 mb-1 d-flex gap-2 align-items-start">
+            <span class="token-badge badge-error">Error ${idx + 1}</span>
+            <div>
+              <span class="fw-bold text-danger">${esc(e.lexema)}</span>
+              ${e.posicion >= 0 ? `<span class="text-muted small"> (posición ${e.posicion})</span>` : ""}
+              <span class="text-secondary"> — ${esc(e.descripcion)}</span>
+            </div>
+          </div>`).join("");
+            } else {
+                bloqueErr.style.display = "none";
+                listaErr.innerHTML = "";
+            }
+
+            const consola = document.getElementById("consolaResultado");
+            const consolaTx = document.getElementById("consolaTexto");
+            if (res.errores.length > 0) {
+                consola.className = "consola p-3 invalido";
+                consolaTx.style.color = "#ff4444";
+                consolaTx.textContent = `> ${res.estado} (${res.errores.length} error(es), ${res.tokens.length} token(s))`;
+            } else {
+                consola.className = "consola p-3 valido";
+                consolaTx.style.color = "#00ff66";
+                consolaTx.textContent = `> ${res.estado} (${res.tokens.length} token(s))`;
+            }
+        }
+
+        function esc(s) {
+            return String(s)
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+
+</html>
